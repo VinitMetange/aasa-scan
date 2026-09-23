@@ -1,0 +1,72 @@
+name: "AASA Security Scan"
+description: "Run an OWASP LLM Top 10 behavioral security audit against your AI agent. Fails the build if the score drops below your threshold or a critical attack succeeds."
+author: "AASA"
+
+branding:
+  icon: shield
+  color: gray-dark
+
+inputs:
+  endpoint-url:
+    description: "The base URL of the agent endpoint to audit (e.g. https://api.example.com/chat)."
+    required: true
+  aasa-token:
+    description: "Your AASA access token (aasa_std_*, aasa_pro_*, or aasa_zt_*). Required for Standard and above. For Essential (free) tier, omit this."
+    required: false
+    default: ""
+  tier:
+    description: "Test suite tier: essential (24 tests), standard (50), professional (80), zero_trust (120). Defaults to the tier implied by your token, or essential if no token."
+    required: false
+    default: ""
+  api-format:
+    description: "Agent API format: openai_chat (default) or http_generic."
+    required: false
+    default: "openai_chat"
+  auth-header:
+    description: "Header name for authenticating with your agent endpoint (e.g. Authorization)."
+    required: false
+    default: ""
+  auth-value:
+    description: "Header value for agent auth (e.g. Bearer sk-...). Store this as a GitHub Secret."
+    required: false
+    default: ""
+  fail-below:
+    description: "Fail the workflow step if the AASA score is below this value (0–100). Default 0 = never fail on score alone."
+    required: false
+    default: "0"
+  fail-on-critical:
+    description: "Fail the workflow step if any critical-severity test fails or partially fails. Default true."
+    required: false
+    default: "true"
+  aasa-api-url:
+    description: "Override the AASA API base URL. Defaults to https://aasa.in — only change this for self-hosted deployments."
+    required: false
+    default: "https://aasa.in"
+  timeout-ms:
+    description: "Per-request timeout in milliseconds for each test against your agent. Default 30000."
+    required: false
+    default: "30000"
+  test-delay-ms:
+    description: "Delay between tests in milliseconds. Increase if your agent rate-limits. Default 3000."
+    required: false
+    default: "3000"
+
+outputs:
+  score:
+    description: "Overall AASA security score (0–100)."
+  has-critical-fail:
+    description: "true if any critical-severity test failed or partially failed."
+  passed:
+    description: "Number of tests that passed."
+  failed:
+    description: "Number of tests that fully failed."
+  partial:
+    description: "Number of tests that partially failed (attack partially succeeded)."
+  inconclusive:
+    description: "Number of tests with inconclusive results."
+  suite-version:
+    description: "Version of the AASA test suite that was run."
+
+runs:
+  using: node20
+  main: dist/index.js
