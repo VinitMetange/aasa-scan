@@ -15,7 +15,7 @@ inputs:
     required: false
     default: ""
   tier:
-    description: "Test suite tier: essential (24 tests), standard (50), professional (80), zero_trust (120). Defaults to the tier implied by your token, or essential if no token."
+    description: "Test suite tier: essential (28 tests), standard (54), professional (85), zero_trust (125). Defaults to the tier implied by your token, or essential if no token."
     required: false
     default: ""
   api-format:
@@ -39,7 +39,7 @@ inputs:
     required: false
     default: "true"
   aasa-api-url:
-    description: "Override the AASA API base URL. Defaults to https://aasa.in — only change this for self-hosted deployments."
+    description: "Override the AASA API base URL. Defaults to https://aasa.in. Used only for token validation, evaluation, and certificate issuance — your agent endpoint is never contacted by AASA's servers."
     required: false
     default: "https://aasa.in"
   timeout-ms:
@@ -51,11 +51,48 @@ inputs:
     required: false
     default: "3000"
 
+  github-token:
+    description: |
+      GitHub token used to auto-detect changed files from the GitHub API on push events.
+      When provided (and changed-files is not set), the action calls the GitHub compare API
+      to resolve changed files automatically — no external action required.
+      Defaults to the built-in GITHUB_TOKEN. Only set this if you need a custom token
+      (e.g., cross-repo access).
+    required: false
+    default: ${{ github.token }}
+
+  # ── Change-triggered re-audit inputs ────────────────────────────────────────
+  watch-paths:
+    description: |
+      Comma-separated glob patterns of paths that, when changed, should trigger a re-audit.
+      Used together with changed-files to implement change-triggered scanning.
+      Default patterns cover common agent source locations.
+      Example: "src/agent/**,src/tools/**,src/prompts/**,config/agent*.yml"
+    required: false
+    default: "src/agent/**,src/tools/**,src/prompts/**,src/system-prompt*,src/functions/**,config/agent*"
+  changed-files:
+    description: |
+      JSON array (or space-separated list) of files changed in this push/PR.
+      When provided and skip-if-unchanged is true, the audit is skipped if none of the
+      changed files match watch-paths patterns.
+      If not provided on a push event, the action auto-detects changed files from the
+      GitHub API using github-token — no external action required.
+      Example: '["src/agent/tools.ts","src/prompts/system.md"]'
+    required: false
+    default: ""
+  skip-if-unchanged:
+    description: |
+      When true (default) and changed-files is provided: skip the audit and set trigger-reason
+      to "skipped_unchanged" if no changed file matches a watch-paths pattern.
+      Set to false to always run regardless of what changed.
+    required: false
+    default: "true"
+
 outputs:
   score:
-    description: "Overall AASA security score (0–100)."
+    description: "Overall AASA security score (0–100). Empty string when audit was skipped."
   has-critical-fail:
-    description: "true if any critical-severity test failed or partially failed."
+    description: "true if any critical-severity test failed or partially failed. Empty string when skipped."
   passed:
     description: "Number of tests that passed."
   failed:
@@ -66,7 +103,17 @@ outputs:
     description: "Number of tests with inconclusive results."
   suite-version:
     description: "Version of the AASA test suite that was run."
+  cert-url:
+    description: "URL of the AASA certificate issued for this run (empty if token is not linked to an account)."
+  trigger-reason:
+    description: |
+      Why the audit ran (or did not):
+      - "scheduled"          triggered by a cron/schedule event
+      - "push_change"        triggered by a push event with a matching file change
+      - "pull_request"       triggered by a pull_request event
+      - "manual"             triggered by workflow_dispatch or other manual event
+      - "skipped_unchanged"  changed-files provided but no file matched watch-paths
 
 runs:
-  using: node20
+  using: node24
   main: dist/index.js

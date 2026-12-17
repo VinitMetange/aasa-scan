@@ -9,8 +9,9 @@
     "build:watch": "ncc build src/main.ts -o dist --watch"
   },
   "dependencies": {
-    "@actions/core": "^1.10.1",
-    "@actions/github": "^6.0.0"
+    "@actions/core": "^3.0.1",
+    "@actions/github": "^9.1.1",
+    "@aasa/engine": "*"
   },
   "devDependencies": {
     "@types/node": "^20.0.0",
